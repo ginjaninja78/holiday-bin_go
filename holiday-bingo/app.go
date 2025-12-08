@@ -82,6 +82,35 @@ func NewApp() *App {
 //   - ctx: Wails runtime context with access to events, logging, window control
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	
+	// Load secrets from file for development/testing
+	a.loadSecretsFile()
+}
+
+// loadSecretsFile attempts to load API credentials from secrets.json
+func (a *App) loadSecretsFile() {
+	secretsPath := "secrets.json"
+	data, err := os.ReadFile(secretsPath)
+	if err != nil {
+		// No secrets file, try environment variable
+		if envKey := os.Getenv("UNSPLASH_API_KEY"); envKey != "" {
+			a.unsplash = unsplash.NewClient(envKey)
+			fmt.Println("✅ Unsplash API key loaded from environment variable")
+		}
+		return
+	}
+	
+	var secrets map[string]string
+	if err := json.Unmarshal(data, &secrets); err != nil {
+		fmt.Printf("Warning: Failed to parse secrets.json: %v\n", err)
+		return
+	}
+	
+	if key, ok := secrets["unsplashKey"]; ok && key != "" {
+		a.unsplash = unsplash.NewClient(key)
+		fmt.Println("✅ Unsplash API key loaded from secrets.json")
+		fmt.Println("🔑 Ready to fetch real winter holiday images!")
+	}
 }
 
 // GameState represents the current state of the game session.
@@ -312,18 +341,16 @@ func (a *App) GeneratePDFs(games int, players int) error {
 		return fmt.Errorf("games and players must be positive integers (got games=%d, players=%d)", games, players)
 	}
 
-	// POC: Use dummy images
-	imageURLs := []string{
-		"https://images.unsplash.com/photo-1512389142860-9c449e58a543?w=400",
-		"https://images.unsplash.com/photo-1543589077-47d81606c1bf?w=400",
-		"https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400",
+	// Fetch real images from Unsplash
+	fmt.Printf("🔍 Generating %d cards, fetching images from Unsplash...\n", total)
+	imageURLs, err := a.FetchWinterImages(30)
+	if err != nil {
+		return fmt.Errorf("failed to fetch images: %w (add API key to secrets.json)", err)
 	}
 	
-	// Replicate to get 30 images for testing
-	for len(imageURLs) < 30 {
-		imageURLs = append(imageURLs, imageURLs[:3]...)
+	if len(imageURLs) < 24 {
+		return fmt.Errorf("need at least 24 images for bingo cards, found %d", len(imageURLs))
 	}
-	imageURLs = imageURLs[:30]
 	
 	total := games * players
 	
