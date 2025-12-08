@@ -223,6 +223,19 @@ func (g *Gallery) GetByID(id int64) (Image, error) {
 	return scanImage(row)
 }
 
+// Count returns the total number of images in the gallery
+func (g *Gallery) Count() int {
+	g.mu.RLock()
+	defer g.mu.RUnlock()
+	
+	var count int
+	err := g.db.QueryRow(`SELECT COUNT(*) FROM images`).Scan(&count)
+	if err != nil {
+		return 0
+	}
+	return count
+}
+
 // GetRandomImages fetches random images and updates usage metadata.
 func (g *Gallery) GetRandomImages(count int) ([]Image, error) {
 	if count <= 0 {

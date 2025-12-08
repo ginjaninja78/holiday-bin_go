@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/ginjaninja78/holiday-bin_go/pkg/gallery"
 	"github.com/ginjaninja78/holiday-bin_go/pkg/pdfgen"
@@ -484,4 +485,139 @@ func (a *App) GetImagePath(filename string) (string, error) {
 		return "", fmt.Errorf("failed to resolve image path for %s: %w", filename, err)
 	}
 	return absPath, nil
+}
+
+// GetGalleryInfo returns information about the gallery state
+func (a *App) GetGalleryInfo() map[string]interface{} {
+	if a.gallery == nil {
+		return map[string]interface{}{
+			"total":  0,
+			"status": "not initialized",
+		}
+	}
+	
+	// Check rate limit status
+	if time.Since(a.hourStartTime) > time.Hour {
+		a.requestsThisHour = 0
+		a.hourStartTime = time.Now()
+	}
+	
+	remaining := 50 - a.requestsThisHour
+	minutesUntilReset := 60 - int(time.Since(a.hourStartTime).Minutes())
+	
+	return map[string]interface{}{
+		"total":              a.gallery.Count(),
+		"status":             "ready",
+		"requestsThisHour":   a.requestsThisHour,
+		"requestsRemaining":  remaining,
+		"minutesUntilReset":  minutesUntilReset,
+		"hasApiKey":          a.unsplash != nil && a.unsplash.HasKey(),
+	}
+}
+
+// FetchWinterImages fetches winter holiday images from Unsplash
+func (a *App) FetchWinterImages(count int) string {
+	if a.unsplash == nil || !a.unsplash.HasKey() {
+		return "❌ No Unsplash API key configured. Please add key in Settings."
+	}
+	
+	if a.gallery == nil {
+		return "❌ Gallery not initialized"
+	}
+	
+	// Check rate limit
+	if time.Since(a.hourStartTime) > time.Hour {
+		a.requestsThisHour = 0
+		a.hourStartTime = time.Now()
+	}
+	
+	available := 50 - a.requestsThisHour
+	if available <= 0 {
+		minutesLeft := 60 - int(time.Since(a.hourStartTime).Minutes())
+		return fmt.Sprintf("⚠️ Rate limit reached (50/hour). Resets in %d minutes.", minutesLeft)
+	}
+	
+	// Limit to what's available
+	if count > available {
+		count = available
+	}
+	
+	// Fetch from multiple winter holiday queries
+	queries := []string{
+		"winter snow festive",
+		"holiday celebration",
+		"christmas lights",
+		"winter wonderland",
+	}
+	
+	totalFetched := 0
+	perQuery := count / len(queries)
+	if perQuery < 1 {
+		perQuery = 1
+	}
+	
+	for _, query := range queries {
+		if totalFetched >= count {
+			break
+		}
+		
+		toFetch := perQuery
+		if totalFetched+toFetch > count {
+			toFetch = count - totalFetched
+		}
+
+		fmt.Printf("🔍 Searching Unsplash: '%s' (fetching %d)...\n", query, toFetch)
+		
+		photos, err := a.unsplash.SearchPhotos(a.ctx, query, toFetch)
+		if err != nil {
+			fmt.Printf("⚠️  Search failed for '%s': %v\n", query, err)
+			continue
+		}
+		
+		a.requestsThisHour++
+		
+		// Add images to gallery
+		for _, photo := range photos {
+			img := gallery.Image{
+				Filename: fmt.Sprintf("%s.jpg", photo.ID),
+				URL:      photo.URLs.Full,
+				Source:   "unsplash",
+				Tags:     []string{query, "winter", "holiday"},
+			}
+			
+			id, err := a.gallery.AddImage(img)
+			if err != nil {
+				fmt.Printf("⚠️  Failed to add image %s: %v\n", photo.ID, err)
+				continue
+			}
+			
+			fmt.Printf("✅ Added image %d: %s\n", id, photo.ID)
+			totalFetched++
+			
+			// TODO: Trigger download tracking (required by Unsplash)
+			// go a.unsplash.TriggerDownload(a.ctx, photo.ID)
+		}
+	}
+	
+	currentTotal := a.gallery.Count()
+	requestsRemaining := 50 - a.requestsThisHour
+	
+	return fmt.Sprintf("✅ Fetched %d new images! Gallery now has %d total. %d API requests remaining this hour.", 
+		totalFetched, currentTotal, requestsRemaining)
+}
+
+// autoFetchImages fetches images in background at startup
+func (a *App) autoFetchImages(target int) {
+	time.Sleep(2 * time.Second) // Let app finish loading
+	
+	current := a.gallery.Count()
+	needed := target - current
+	
+	if needed <= 0 {
+		return
+	}
+	
+	fmt.Printf("🔄 Auto-fetching %d images to reach target of %d...\n", needed, target)
+	result := a.FetchWinterImages(needed)
+	fmt.Println(result)
 }

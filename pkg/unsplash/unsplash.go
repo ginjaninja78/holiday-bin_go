@@ -210,6 +210,10 @@ func NewClient(apiKey string, opts ...Option) *Client {
 
 	return c
 }
+// HasKey returns true if the client has an API key configured
+func (c *Client) HasKey() bool {
+return c.apiKey != ""
+}
 
 // SearchPhotos queries Unsplash for photos matching the query.
 func (c *Client) SearchPhotos(ctx context.Context, query string, perPage int) ([]Photo, error) {
