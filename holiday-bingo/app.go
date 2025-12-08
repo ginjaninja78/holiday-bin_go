@@ -312,23 +312,18 @@ func (a *App) GeneratePDFs(games int, players int) error {
 		return fmt.Errorf("games and players must be positive integers (got games=%d, players=%d)", games, players)
 	}
 
-	if a.gallery == nil {
-		return fmt.Errorf("gallery not initialized")
+	// POC: Use dummy images
+	imageURLs := []string{
+		"https://images.unsplash.com/photo-1512389142860-9c449e58a543?w=400",
+		"https://images.unsplash.com/photo-1543589077-47d81606c1bf?w=400",
+		"https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400",
 	}
 	
-	galleryImages, err := a.gallery.GetAll()
-	if err != nil {
-		return fmt.Errorf("failed to load gallery images: %w", err)
+	// Replicate to get 30 images for testing
+	for len(imageURLs) < 30 {
+		imageURLs = append(imageURLs, imageURLs[:3]...)
 	}
-	
-	if len(galleryImages) < 24 {
-		return fmt.Errorf("need at least 24 images for bingo cards, found %d", len(galleryImages))
-	}
-	
-	imageURLs := make([]string, len(galleryImages))
-	for i, img := range galleryImages {
-		imageURLs[i] = img.URL
-	}
+	imageURLs = imageURLs[:30]
 	
 	total := games * players
 	
