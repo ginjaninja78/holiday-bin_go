@@ -39,6 +39,10 @@ type App struct {
 	gallery  *gallery.Gallery
 	unsplash *unsplash.Client
 	pdfgen   *pdfgen.Generator
+	
+	// Rate limiting for Unsplash API
+	requestsThisHour int
+	hourStartTime    time.Time
 }
 
 // NewApp creates a new App application struct with initialized state.
@@ -82,6 +86,18 @@ func NewApp() *App {
 //   - ctx: Wails runtime context with access to events, logging, window control
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	a.hourStartTime = time.Now()
+	a.requestsThisHour = 0
+	
+	// Auto-fetch initial images if gallery is empty and we have API key
+	if a.gallery != nil && a.unsplash != nil {
+		count := a.gallery.Count()
+		fmt.Printf("📊 Gallery has %d images\n", count)
+		if count < 25 {
+			fmt.Println("🔄 Gallery needs images, auto-fetching...")
+			go a.autoFetchImages(25) // Fetch 25 images in background
+		}
+	}
 }
 
 // GameState represents the current state of the game session.
