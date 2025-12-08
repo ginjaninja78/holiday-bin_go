@@ -309,32 +309,45 @@ func (a *App) GetGameState() GameState {
 // TODO: Add PDF compression options
 // TODO: Add custom pattern support
 func (a *App) GeneratePDFs(games int, players int) error {
-	// Validate inputs
 	if games < 1 || players < 1 {
 		return fmt.Errorf("games and players must be positive integers (got games=%d, players=%d)", games, players)
 	}
 
-	// Calculate total cards to generate
+	if a.gallery == nil {
+		return fmt.Errorf("gallery not initialized")
+	}
+	
+	galleryImages, err := a.gallery.List(200)
+	if err != nil {
+		return fmt.Errorf("failed to load gallery images: %w", err)
+	}
+	
+	if len(galleryImages) < 24 {
+		return fmt.Errorf("need at least 24 images for bingo cards, found %d", len(galleryImages))
+	}
+	
+	imageURLs := make([]string, len(galleryImages))
+	for i, img := range galleryImages {
+		imageURLs[i] = img.URL
+	}
+	
 	total := games * players
-
-	// Simulate PDF generation with progress events
-	for i := 0; i < total; i++ {
-		// Emit progress event for frontend progress bar
+	
+	progress := func(done, total int) {
 		runtime.EventsEmit(a.ctx, "pdf:progress", map[string]interface{}{
-			"current": i + 1,
+			"current": done,
 			"total":   total,
 		})
-
-		// Simulate generation time (10ms per card = ~2min for 200 cards)
-		// TODO: Replace with actual pkg/pdfgen.GenerateCard() call
-		time.Sleep(10 * time.Millisecond)
 	}
-
-	// Emit completion event
+	
+	if err := a.pdfgen.GenerateBatch(imageURLs, total, progress); err != nil {
+		return fmt.Errorf("PDF generation failed: %w", err)
+	}
+	
 	runtime.EventsEmit(a.ctx, "pdf:complete", map[string]interface{}{
 		"count": total,
 	})
-
+	
 	return nil
 }
 
@@ -357,10 +370,28 @@ func (a *App) GeneratePDFs(games int, players int) error {
 // TODO: Add encryption for API keys using Windows Data Protection API (DPAPI)
 // TODO: Add settings validation (URL format, key length, etc.)
 func (a *App) SaveSettings(unsplashKey string, searchTags string) error {
-	// TODO: Implement settings persistence
-	// Suggested path: filepath.Join(os.Getenv("APPDATA"), "HolidayBingo", "settings.json")
-	// Consider encrypting unsplashKey before saving
-	return nil
+	encryptedKey, err := security.Encrypt(unsplashKey)
+	if err != nil {
+		return fmt.Errorf("failed to encrypt API key: %w", err)
+	}
+	
+	settingsDir := filepath.Join(os.Getenv("APPDATA"), "HolidayBingo")
+	if err := os.MkdirAll(settingsDir, 0700); err != nil {
+		return err
+	}
+	
+	settings := map[string]string{
+		"unsplashKey": encryptedKey,
+		"searchTags":  searchTags,
+	}
+	
+	data, err := json.Marshal(settings)
+	if err != nil {
+		return err
+	}
+	
+	settingsFile := filepath.Join(settingsDir, "settings.json")
+	return os.WriteFile(settingsFile, data, 0600)
 }
 
 // LoadSettings retrieves application settings from disk.
@@ -385,12 +416,31 @@ func (a *App) SaveSettings(unsplashKey string, searchTags string) error {
 // TODO: Add settings migration for version updates
 // TODO: Add settings validation and sanitization
 func (a *App) LoadSettings() (map[string]string, error) {
-	// TODO: Implement settings loading
-	// Return defaults for now
-	return map[string]string{
-		"unsplashKey": "",
-		"searchTags":  "winter, holiday, festive",
-	}, nil
+	settingsFile := filepath.Join(os.Getenv("APPDATA"), "HolidayBingo", "settings.json")
+	
+	data, err := os.ReadFile(settingsFile)
+	if err != nil {
+		return map[string]string{
+			"unsplashKey": "",
+			"searchTags":  "winter, holiday, festive",
+		}, nil
+	}
+	
+	var settings map[string]string
+	if err := json.Unmarshal(data, &settings); err != nil {
+		return nil, err
+	}
+	
+	if encryptedKey, ok := settings["unsplashKey"]; ok && encryptedKey != "" {
+		decryptedKey, err := security.Decrypt(encryptedKey)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decrypt API key: %w", err)
+		}
+		settings["unsplashKey"] = decryptedKey
+		a.unsplash = unsplash.NewClient(decryptedKey, unsplash.DefaultDemoRateLimit)
+	}
+	
+	return settings, nil
 }
 
 // GetImagePath resolves a filename to an absolute file system path.
