@@ -34,7 +34,6 @@ build/
 *.tar.gz
 
 # Application data
-data/
 *.db
 *.sqlite
 *.sqlite3
@@ -76,12 +75,6 @@ frontend/wailsjs/
 Thumbs.db
 .Spotlight-V100
 .Trashes
-
-# Generated images (keep the directory structure)
-data/images/*.jpg
-data/images/*.jpeg
-data/images/*.png
-data/images/*.webp
 
 # Keep directory structure
 !data/images/.gitkeep
