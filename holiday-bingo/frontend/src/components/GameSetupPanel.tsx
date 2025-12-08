@@ -3,7 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
-import { GeneratePDFs, StartGame } from '../../wailsjs/go/main/App';
+import { GeneratePDFs, StartGame, GetGalleryInfo } from '../../wailsjs/go/main/App';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
 
 /**
@@ -85,6 +85,18 @@ export function GameSetupPanel({ open, onClose }: GameSetupPanelProps) {
   const [generating, setGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [total, setTotal] = useState(0);
+  
+  // Gallery state
+  const [galleryInfo, setGalleryInfo] = useState<any>(null);
+
+  /**
+   * Load gallery info when panel opens
+   */
+  useEffect(() => {
+    if (open) {
+      loadGalleryInfo();
+    }
+  }, [open]);
 
   /**
    * Set up event listeners for PDF generation progress.
@@ -109,6 +121,15 @@ export function GameSetupPanel({ open, onClose }: GameSetupPanelProps) {
       alert('PDFs generated successfully!');
     });
   }, []);
+
+  const loadGalleryInfo = async () => {
+    try {
+      const info = await GetGalleryInfo();
+      setGalleryInfo(info);
+    } catch (err) {
+      console.error('Failed to load gallery info:', err);
+    }
+  };
 
   /**
    * Initiates PDF card generation with current configuration.
@@ -145,21 +166,21 @@ export function GameSetupPanel({ open, onClose }: GameSetupPanelProps) {
   };
 
   /**
-   * Initializes a new game session with mock image data.
-   * 
-   * TODO: Replace mock URLs with actual image sources:
-   * - Option 1: Load from pkg/gallery
-   * - Option 2: Fetch from Unsplash API
-   * - Option 3: User-selected image directory
+   * Initializes a new game session with images from gallery.
    * 
    * @async
-   * @throws {Error} If StartGame validation fails
+   * @throws {Error} If StartGame validation fails or gallery is empty
    */
   const handleStartGame = async () => {
-    // MOCK: Generate placeholder image URLs
-    // TODO: Replace with actual image sources from gallery or Unsplash
-    const images = Array.from({ length: 24 }, (_, i) => 
-      `https://images.unsplash.com/photo-${1500000000000 + i * 1000000}`
+    if (!galleryInfo || galleryInfo.total < 24) {
+      alert(`Need at least 24 images in gallery. Current: ${galleryInfo?.total || 0}. Please fetch images from Settings.`);
+      return;
+    }
+    
+    // Use placeholder URLs - backend will load from gallery
+    // TODO: Backend should provide GetGalleryImages() method
+    const images = Array.from({ length: Math.min(24, galleryInfo.total) }, (_, i) => 
+      `gallery-image-${i}`
     );
     
     try {
@@ -231,10 +252,19 @@ export function GameSetupPanel({ open, onClose }: GameSetupPanelProps) {
             </div>
           </div>
           
+          {galleryInfo && (
+            <div className="p-3 bg-slate-100 rounded text-sm">
+              <div className="font-semibold mb-1">Gallery Status</div>
+              <div className="text-xs text-gray-600">
+                Images: {galleryInfo.total} (minimum 24 needed)
+              </div>
+            </div>
+          )}
+          
           <div className="space-y-2">
             <Button
               onClick={handleGenerate}
-              disabled={generating}
+              disabled={generating || !galleryInfo || galleryInfo.total < 24}
               className="w-full"
             >
               {generating ? `Generating... ${progressPercent}%` : 'Generate PDFs'}
@@ -244,9 +274,16 @@ export function GameSetupPanel({ open, onClose }: GameSetupPanelProps) {
               onClick={handleStartGame}
               variant="secondary"
               className="w-full"
+              disabled={!galleryInfo || galleryInfo.total < 24}
             >
               Start Game
             </Button>
+            
+            {(!galleryInfo || galleryInfo.total < 24) && (
+              <p className="text-xs text-orange-600 text-center">
+                ⚠️ Fetch images from Settings first
+              </p>
+            )}
           </div>
         </div>
       </SheetContent>

@@ -3,7 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
-import { SaveSettings, LoadSettings } from '../../wailsjs/go/main/App';
+import { SaveSettings, LoadSettings, GetGalleryInfo, FetchWinterImages } from '../../wailsjs/go/main/App';
 
 /**
  * Props for SettingsPanel component
@@ -53,6 +53,10 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   
   // Comma-separated search tags for image queries
   const [searchTags, setSearchTags] = useState('winter, holiday, festive');
+  
+  // Gallery state
+  const [galleryInfo, setGalleryInfo] = useState<any>(null);
+  const [fetchMessage, setFetchMessage] = useState('');
 
   /**
    * Load settings from backend when panel opens.
@@ -61,6 +65,7 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   useEffect(() => {
     if (open) {
       loadSettings();
+      loadGalleryInfo();
     }
   }, [open]);
 
@@ -82,6 +87,32 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   };
 
   /**
+   * Load gallery information from backend
+   */
+  const loadGalleryInfo = async () => {
+    try {
+      const info = await GetGalleryInfo();
+      setGalleryInfo(info);
+    } catch (err) {
+      console.error('Failed to load gallery info:', err);
+    }
+  };
+
+  /**
+   * Fetch winter images from Unsplash
+   */
+  const handleFetchImages = async (count: number) => {
+    try {
+      setFetchMessage('Fetching images...');
+      const message = await FetchWinterImages(count);
+      setFetchMessage(message);
+      await loadGalleryInfo(); // Refresh gallery info
+    } catch (err: any) {
+      setFetchMessage('Error: ' + err);
+    }
+  };
+
+  /**
    * Persists current settings to backend and closes panel.
    * Settings are validated and saved to disk (encrypted for API keys).
    * 
@@ -91,7 +122,8 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
   const handleSave = async () => {
     try {
       await SaveSettings(unsplashKey, searchTags);
-      onClose();
+      await loadGalleryInfo(); // Refresh after saving (API key might have changed)
+      alert('Settings saved successfully!');
     } catch (err: any) {
       alert('Error saving settings: ' + err);
     }
@@ -137,6 +169,55 @@ export function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           <Button onClick={handleSave} className="w-full">
             Save Settings
           </Button>
+          
+          <div className="border-t pt-4 mt-4">
+            <Label className="text-lg font-semibold">Image Gallery</Label>
+            {galleryInfo && (
+              <div className="mt-2 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Total Images:</span>
+                  <span className="font-semibold">{galleryInfo.total}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">API Key:</span>
+                  <span className="font-semibold">{galleryInfo.hasApiKey ? '✅ Configured' : '❌ Not Set'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Requests This Hour:</span>
+                  <span className="font-semibold">{galleryInfo.requestsThisHour}/50</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Reset In:</span>
+                  <span className="font-semibold">{galleryInfo.minutesUntilReset} min</span>
+                </div>
+              </div>
+            )}
+            
+            <div className="mt-4 space-y-2">
+              <Button 
+                onClick={() => handleFetchImages(10)} 
+                variant="secondary"
+                className="w-full"
+                disabled={!galleryInfo?.hasApiKey}
+              >
+                Fetch 10 Images
+              </Button>
+              <Button 
+                onClick={() => handleFetchImages(25)} 
+                variant="secondary"
+                className="w-full"
+                disabled={!galleryInfo?.hasApiKey}
+              >
+                Fetch 25 Images (Recommended)
+              </Button>
+            </div>
+            
+            {fetchMessage && (
+              <div className="mt-2 p-2 bg-slate-100 rounded text-xs whitespace-pre-wrap">
+                {fetchMessage}
+              </div>
+            )}
+          </div>
         </div>
       </SheetContent>
     </Sheet>
