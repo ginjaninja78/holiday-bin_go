@@ -3,7 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
-import { GeneratePDFs, StartGame, GetGalleryInfo } from '../../wailsjs/go/main/App';
+import { GeneratePDFs, StartGame, GetGalleryInfo, GetGalleryImages } from '../../wailsjs/go/main/App';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
 
 /**
@@ -177,15 +177,12 @@ export function GameSetupPanel({ open, onClose }: GameSetupPanelProps) {
       return;
     }
     
-    // Use placeholder URLs - backend will load from gallery
-    // TODO: Backend should provide GetGalleryImages() method
-    const images = Array.from({ length: Math.min(24, galleryInfo.total) }, (_, i) => 
-      `gallery-image-${i}`
-    );
-    
     try {
+      // Fetch actual image URLs from gallery
+      const images = await GetGalleryImages(24);
       await StartGame(images);
       onClose();
+      alert('Game started! Click "Next Image" to begin.');
     } catch (err: any) {
       alert('Error starting game: ' + err);
     }

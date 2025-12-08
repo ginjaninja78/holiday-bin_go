@@ -6,6 +6,8 @@ export function FetchWinterImages(arg1:number):Promise<string>;
 
 export function GeneratePDFs(arg1:number,arg2:number):Promise<void>;
 
+export function GetGalleryImages(arg1:number):Promise<Array<string>>;
+
 export function GetGalleryInfo():Promise<Record<string, any>>;
 
 export function GetGameState():Promise<main.GameState>;

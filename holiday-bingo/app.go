@@ -515,6 +515,25 @@ func (a *App) GetGalleryInfo() map[string]interface{} {
 	}
 }
 
+// GetGalleryImages returns a list of image URLs from the gallery for game use
+func (a *App) GetGalleryImages(count int) ([]string, error) {
+	if a.gallery == nil {
+		return nil, fmt.Errorf("gallery not initialized")
+	}
+	
+	images, err := a.gallery.GetRandomImages(count)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get gallery images: %w", err)
+	}
+	
+	urls := make([]string, len(images))
+	for i, img := range images {
+		urls[i] = img.URL
+	}
+	
+	return urls, nil
+}
+
 // FetchWinterImages fetches winter holiday images from Unsplash
 func (a *App) FetchWinterImages(count int) string {
 	if a.unsplash == nil || !a.unsplash.HasKey() {

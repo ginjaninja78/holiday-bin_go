@@ -10,6 +10,10 @@ export function GeneratePDFs(arg1, arg2) {
   return window['go']['main']['App']['GeneratePDFs'](arg1, arg2);
 }
 
+export function GetGalleryImages(arg1) {
+  return window['go']['main']['App']['GetGalleryImages'](arg1);
+}
+
 export function GetGalleryInfo() {
   return window['go']['main']['App']['GetGalleryInfo']();
 }
