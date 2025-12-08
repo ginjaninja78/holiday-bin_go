@@ -12,6 +12,12 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/jung-kurt/gofpdf"
+)
+
+const (
+	testMaxPageKB = DefaultPageKB
 )
 
 func TestGenerateCard(t *testing.T) {
@@ -25,8 +31,17 @@ func TestGenerateCard(t *testing.T) {
 	if len(data) == 0 {
 		t.Fatalf("expected pdf data")
 	}
-	if len(data) > maxPageKB*1024 {
-		t.Fatalf("expected pdf under %dKB, got %dKB", maxPageKB, len(data)/1024)
+	if len(data) > testMaxPageKB*1024 {
+		t.Fatalf("expected pdf under %dKB, got %dKB", testMaxPageKB, len(data)/1024)
+	}
+}
+
+func TestGenerateCardPageLimitExceeded(t *testing.T) {
+	gen := NewGenerator(1)
+	gen.pageLimitKB = 1
+	images := buildTestImages(t, 24)
+	if _, err := gen.GenerateCard(images, "SMALL"); err == nil {
+		t.Fatalf("expected page size error when limit tiny")
 	}
 }
 
@@ -60,7 +75,7 @@ func TestGenerateBatch(t *testing.T) {
 		if err != nil {
 			t.Fatalf("stat failed for %s: %v", p, err)
 		}
-		if info.Size() > int64(3*maxPageKB*1024) {
+		if info.Size() > int64(3*testMaxPageKB*1024) {
 			t.Fatalf("pdf %s too large: %d bytes", p, info.Size())
 		}
 	}
@@ -78,7 +93,7 @@ func TestCompressionQuality(t *testing.T) {
 	if err != nil {
 		t.Fatalf("compressImage failed: %v", err)
 	}
-	if len(data) == 0 || len(data) > targetImageKB*1024 {
+	if len(data) == 0 || len(data) > DefaultTargetImageKB*1024 {
 		t.Fatalf("unexpected compressed size: %d", len(data))
 	}
 
@@ -120,13 +135,85 @@ func TestGenerateBatchHeavy(t *testing.T) {
 		if err != nil {
 			t.Fatalf("stat failed: %v", err)
 		}
-		if info.Size() > int64(10*maxPageKB*1024) {
+		if info.Size() > int64(10*testMaxPageKB*1024) {
 			t.Fatalf("pdf exceeds limit: %d", info.Size())
 		}
 	}
 
 	if elapsed := time.Since(start); elapsed > 45*time.Second {
 		t.Fatalf("heavy batch took too long: %s", elapsed)
+	}
+}
+
+func TestGenerateCardInsufficientImages(t *testing.T) {
+	gen := NewGenerator(1)
+	images := buildTestImages(t, 10)
+	if _, err := gen.GenerateCard(images, "SHORT"); err == nil {
+		t.Fatalf("expected error for insufficient images")
+	}
+}
+
+func TestGenerateBatchInvalidInput(t *testing.T) {
+	gen := NewGenerator(1)
+	images := buildTestImages(t, 24)
+	if _, err := gen.GenerateBatch(images, 0, 1, nil); err == nil {
+		t.Fatalf("expected error for invalid games")
+	}
+	if _, err := gen.GenerateBatch(images, 1, 0, nil); err == nil {
+		t.Fatalf("expected error for invalid players")
+	}
+}
+
+func TestCompressImageMissingFile(t *testing.T) {
+	gen := NewGenerator(1)
+	if _, err := gen.compressImage("does-not-exist.png"); err == nil {
+		t.Fatalf("expected error for missing file")
+	}
+}
+
+func TestCompressImageTinyLimit(t *testing.T) {
+	gen := NewGenerator(1)
+	gen.targetImageKB = 0
+	path := buildLargeImage(t)
+	if _, err := gen.compressImage(path); err == nil {
+		t.Fatalf("expected compression failure with tiny limit")
+	}
+}
+
+func TestGenerateBatchFailsOnCompression(t *testing.T) {
+	gen := NewGenerator(2)
+	gen.SetOutputDir(t.TempDir())
+	gen.targetImageKB = 1
+	images := buildLargeImages(t, 5)
+	if _, err := gen.GenerateBatch(images, 1, 2, nil); err == nil {
+		t.Fatalf("expected batch failure due to compression limit")
+	}
+}
+
+func TestNewGeneratorDefaults(t *testing.T) {
+	gen := NewGenerator(0)
+	if gen.workers != defaultWorkers {
+		t.Fatalf("expected default workers %d, got %d", defaultWorkers, gen.workers)
+	}
+	if gen.targetImageKB != DefaultTargetImageKB || gen.pageLimitKB != DefaultPageKB {
+		t.Fatalf("expected default limits, got %d/%d", gen.targetImageKB, gen.pageLimitKB)
+	}
+}
+
+func TestSetOutputDirNoop(t *testing.T) {
+	gen := NewGenerator(1)
+	orig := gen.outputDir
+	gen.SetOutputDir("")
+	if gen.outputDir != orig {
+		t.Fatalf("expected output dir unchanged on empty input")
+	}
+}
+
+func TestGenerateCardDefaultID(t *testing.T) {
+	gen := NewGenerator(1)
+	images := buildTestImages(t, 24)
+	if _, err := gen.GenerateCard(images, ""); err != nil {
+		t.Fatalf("expected default ID path to succeed: %v", err)
 	}
 }
 
@@ -172,4 +259,23 @@ func buildLargeImage(t *testing.T) string {
 	}
 	file.Close()
 	return path
+}
+
+func buildLargeImages(t *testing.T, count int) []string {
+	t.Helper()
+	paths := make([]string, count)
+	for i := 0; i < count; i++ {
+		paths[i] = buildLargeImage(t)
+	}
+	return paths
+}
+
+func TestBuildPlayerPDFCompressionError(t *testing.T) {
+	gen := NewGenerator(1)
+	gen.targetImageKB = 1
+	images := buildLargeImages(t, 24)
+	pdf := gofpdf.New("P", "mm", "Letter", "")
+	if err := gen.addCardPage(pdf, images, "CARD"); err == nil {
+		t.Fatalf("expected addCardPage to fail with tiny compression limit")
+	}
 }

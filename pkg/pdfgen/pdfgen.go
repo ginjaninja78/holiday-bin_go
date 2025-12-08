@@ -1,4 +1,6 @@
 // Package pdfgen handles compressed PDF bingo card generation.
+// TODO(codex): Raise coverage and harden batch worker error paths; streaming writer currently buffers
+// each PDF in memory before flushing to disk, which could be optimized for very large batches.
 package pdfgen
 
 import (
@@ -18,9 +20,13 @@ import (
 )
 
 const (
-	cellSizeMM       = 35.0
-	targetImageKB    = 50
-	maxPageKB        = 100
+	cellSizeMM = 35.0
+
+	// DefaultTargetImageKB is the target compressed size per image.
+	DefaultTargetImageKB = 50
+	// DefaultPageKB is the target compressed size per PDF page.
+	DefaultPageKB = 100
+
 	defaultWorkers   = 2
 	defaultJPEGQual  = 80
 	minJPEGQual      = 50
@@ -29,10 +35,12 @@ const (
 
 // Generator manages PDF creation and image compression cache.
 type Generator struct {
-	imageCache map[string][]byte
-	cacheMu    sync.RWMutex
-	workers    int
-	outputDir  string
+	imageCache    map[string][]byte
+	cacheMu       sync.RWMutex
+	workers       int
+	outputDir     string
+	targetImageKB int
+	pageLimitKB   int
 }
 
 // NewGenerator builds a generator with the provided worker count.
@@ -41,9 +49,11 @@ func NewGenerator(workers int) *Generator {
 		workers = defaultWorkers
 	}
 	return &Generator{
-		imageCache: make(map[string][]byte),
-		workers:    workers,
-		outputDir:  filepath.Join(os.TempDir(), "holiday-bingo-pdfs"),
+		imageCache:    make(map[string][]byte),
+		workers:       workers,
+		outputDir:     filepath.Join(os.TempDir(), "holiday-bingo-pdfs"),
+		targetImageKB: DefaultTargetImageKB,
+		pageLimitKB:   DefaultPageKB,
 	}
 }
 
@@ -57,7 +67,7 @@ func (g *Generator) SetOutputDir(dir string) {
 // GenerateCard creates a single-page PDF for the provided card ID.
 func (g *Generator) GenerateCard(images []string, cardID string) ([]byte, error) {
 	if len(images) < 24 {
-		return nil, fmt.Errorf("need at least 24 images, got %d", len(images))
+		return nil, fmt.Errorf("need at least 24 images, got %d", len(images)) // TODO(codex): allow flexible card sizes for future variants.
 	}
 	if cardID == "" {
 		cardID = "UNKNOWN"
@@ -72,8 +82,8 @@ func (g *Generator) GenerateCard(images []string, cardID string) ([]byte, error)
 	if err := pdf.Output(&buf); err != nil {
 		return nil, err
 	}
-	if buf.Len() > maxPageKB*1024 {
-		return nil, fmt.Errorf("generated card exceeds %dKB (size %d)", maxPageKB, buf.Len()/1024)
+	if buf.Len() > g.pageLimitKB*1024 {
+		return nil, fmt.Errorf("generated card exceeds %dKB (size %d)", g.pageLimitKB, buf.Len()/1024)
 	}
 	return buf.Bytes(), nil
 }
@@ -81,10 +91,10 @@ func (g *Generator) GenerateCard(images []string, cardID string) ([]byte, error)
 // GenerateBatch creates PDFs for multiple players and games using a worker pool.
 func (g *Generator) GenerateBatch(images []string, games int, players int, progress func(int, int)) ([]string, error) {
 	if len(images) < 24 {
-		return nil, fmt.Errorf("need at least 24 images, got %d", len(images))
+		return nil, fmt.Errorf("need at least 24 images, got %d", len(images)) // TODO(codex): allow flexible card sizes for future variants.
 	}
 	if games <= 0 || players <= 0 {
-		return nil, fmt.Errorf("games and players must be positive")
+		return nil, fmt.Errorf("games and players must be positive") // TODO(codex): provide clearer validation errors for UI surfacing.
 	}
 
 	if err := os.MkdirAll(g.outputDir, 0o755); err != nil {
@@ -152,7 +162,7 @@ func (g *Generator) buildPlayerPDF(images []string, games int, player int) (stri
 	if err := pdf.Output(&buf); err != nil {
 		return "", err
 	}
-	maxAllowed := games * maxPageKB * 1024
+	maxAllowed := games * g.pageLimitKB * 1024
 	if buf.Len() > maxAllowed {
 		return "", fmt.Errorf("pdf too large: %d bytes, limit %d", buf.Len(), maxAllowed)
 	}
@@ -233,13 +243,13 @@ func (g *Generator) compressImage(path string) ([]byte, error) {
 		if err := jpeg.Encode(&buf, resized, &jpeg.Options{Quality: quality}); err != nil {
 			return nil, fmt.Errorf("encode jpeg: %w", err)
 		}
-		if buf.Len() <= targetImageKB*1024 {
+		if buf.Len() <= g.targetImageKB*1024 {
 			break
 		}
 		quality -= 5
 	}
 
-	if buf.Len() > targetImageKB*1024 {
+	if buf.Len() > g.targetImageKB*1024 {
 		return nil, fmt.Errorf("compressed image too large: %d bytes", buf.Len())
 	}
 

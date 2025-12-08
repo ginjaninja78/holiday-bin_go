@@ -9,10 +9,18 @@ import (
 	"sync"
 	"time"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/glebarez/sqlite"
 )
 
 const defaultCacheSize = 200
+
+// TODO(codex): Reintroduce CGO-based sqlite3 driver selection with build tags when CGO
+// builds are available; currently pinned to pure-Go driverName for portability in CI.
+const driverName = "sqlite"
+
+func openDatabase(dsn string) (*sql.DB, error) {
+	return sql.Open(driverName, dsn)
+}
 
 // Image represents a stored image and its metadata.
 type Image struct {
@@ -38,7 +46,7 @@ type Gallery struct {
 
 // NewGallery opens/creates the SQLite database at the given path.
 func NewGallery(dbPath string) (*Gallery, error) {
-	db, err := sql.Open("sqlite3", dbPath)
+	db, err := openDatabase(dbPath)
 	if err != nil {
 		return nil, err
 	}
