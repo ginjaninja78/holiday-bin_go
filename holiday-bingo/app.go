@@ -2,10 +2,16 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/ginjaninja78/holiday-bin_go/pkg/gallery"
+	"github.com/ginjaninja78/holiday-bin_go/pkg/pdfgen"
+	"github.com/ginjaninja78/holiday-bin_go/pkg/security"
+	"github.com/ginjaninja78/holiday-bin_go/pkg/unsplash"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -29,6 +35,11 @@ type App struct {
 	remainingImages []string        // Queue of images yet to be shown
 	isPaused        bool            // Game pause state
 	isRunning       bool            // Active game session flag
+	
+	// Backend modules
+	gallery  *gallery.Gallery
+	unsplash *unsplash.Client
+	pdfgen   *pdfgen.Generator
 }
 
 // NewApp creates a new App application struct with initialized state.
@@ -37,11 +48,26 @@ type App struct {
 // Returns:
 //   - *App: Pointer to newly created App instance with empty slices and false flags
 func NewApp() *App {
+	// Initialize gallery
+	gal, err := gallery.NewGallery("data/gallery.db")
+	if err != nil {
+		fmt.Printf("Warning: Gallery init failed: %v\n", err)
+	}
+	
+	// Initialize Unsplash client (key will be loaded from settings)
+	unsplashClient := unsplash.NewClient("", unsplash.DefaultDemoRateLimit)
+	
+	// Initialize PDF generator
+	pdfGenerator := pdfgen.NewGenerator(4)
+	
 	return &App{
-		playedImages:    make([]string, 0, 200), // Pre-allocate for typical 200-image gallery
+		playedImages:    make([]string, 0, 200),
 		remainingImages: make([]string, 0, 200),
 		isPaused:        false,
 		isRunning:       false,
+		gallery:         gal,
+		unsplash:        unsplashClient,
+		pdfgen:          pdfGenerator,
 	}
 }
 
