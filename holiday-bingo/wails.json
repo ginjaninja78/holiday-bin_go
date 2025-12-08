@@ -1,0 +1,13 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "holiday-bingo",
+  "outputfilename": "holiday-bingo",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "ginjaninja78",
+    "email": "13051123+ginjaninja78@users.noreply.github.com"
+  }
+}
