@@ -1,234 +1,155 @@
-# Holiday Bingo - 90 Minute Sprint QUICKSTART
+# Holiday Bingo - Quick Start Guide
 
-**Repository:** https://github.com/ginjaninja78/holiday-bin_go
-**Status:** ✅ Code pushed, AI orchestration ready
-**Timer:** ⏱️ 90 MINUTES STARTS NOW
+## Prerequisites
 
----
+Before running the application, ensure you have:
 
-## Step 1: Clone Repository (1 min)
+- ✅ Go 1.23+ installed
+- ✅ Node.js 18+ installed
+- ✅ Wails CLI installed (`go install github.com/wailsapp/wails/v2/cmd/wails@latest`)
+- ✅ Windows 11 (target platform)
 
-```powershell
-cd C:\Users\ginja\Documents
-git clone https://github.com/ginjaninja78/holiday-bin_go.git
-cd holiday-bin_go
+## Quick Start
+
+### 1. Navigate to the Wails App Directory
+
+```bash
+cd holiday-bin_go/holiday-bingo
 ```
 
----
+### 2. Run in Development Mode
 
-## Step 2: Install Dependencies (5 min)
-
-```powershell
-# Install Go dependencies
-go mod download
-
-# Install Node.js dependencies (if using Wails frontend)
-cd frontend
-npm install
-cd ..
-
-# Install Wails CLI (if not installed)
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
-```
-
----
-
-## Step 3: Launch AI Team (2 min)
-
-Open **4 separate PowerShell/Terminal windows**:
-
-### Terminal 1: Claude Code
-```powershell
-cd holiday-bin_go
-# Open in Claude Code Desktop
-code . --wait
-# Or if Claude Code CLI is available:
-claude-code --task-file=".ai-orchestration/claude-tasks.md"
-```
-
-**Claude's Tasks:**
-- Build Unsplash API client (15 min)
-- Build Gallery management (20 min)
-- Build PDF generation (25 min)
-
----
-
-### Terminal 2: GitHub Copilot
-```powershell
-cd holiday-bin_go
-
-# If you have gh copilot extension:
-gh copilot suggest "Build React frontend and Wails integration per .ai-orchestration/copilot-tasks.md"
-
-# OR open in VS Code with Copilot:
-code .
-# Then use Copilot Chat: "@workspace Build frontend per .ai-orchestration/copilot-tasks.md"
-```
-
-**Copilot's Tasks:**
-- Build React components (25 min)
-- Wails integration (10 min)
-- Frontend pages (10 min)
-
----
-
-### Terminal 3: Testing & Monitoring
-```powershell
-cd holiday-bin_go
-
-# Watch tests continuously
-$env:GOFLAGS="-v"
-while ($true) {
-    Clear-Host
-    Write-Host "=== Test Run $(Get-Date -Format 'HH:mm:ss') ===" -ForegroundColor Green
-    go test ./pkg/... -cover
-    Start-Sleep -Seconds 30
-}
-```
-
----
-
-### Terminal 4: Build Monitor
-```powershell
-cd holiday-bin_go
-
-# Monitor build status
-while ($true) {
-    Clear-Host
-    Write-Host "=== Build Status $(Get-Date -Format 'HH:mm:ss') ===" -ForegroundColor Cyan
-    git status --short
-    Write-Host "`n=== Module Status ===" -ForegroundColor Cyan
-    if (Test-Path "pkg/unsplash/unsplash.go") { Write-Host "✅ Unsplash" -ForegroundColor Green } else { Write-Host "⏳ Unsplash" -ForegroundColor Yellow }
-    if (Test-Path "pkg/gallery/gallery.go") { Write-Host "✅ Gallery" -ForegroundColor Green } else { Write-Host "⏳ Gallery" -ForegroundColor Yellow }
-    if (Test-Path "pkg/pdfgen/pdfgen.go") { Write-Host "✅ PDFGen" -ForegroundColor Green } else { Write-Host "⏳ PDFGen" -ForegroundColor Yellow }
-    if (Test-Path "cmd/main.go") { Write-Host "✅ Main App" -ForegroundColor Green } else { Write-Host "⏳ Main App" -ForegroundColor Yellow }
-    if (Test-Path "frontend/src/App.tsx") { Write-Host "✅ Frontend" -ForegroundColor Green } else { Write-Host "⏳ Frontend" -ForegroundColor Yellow }
-    Start-Sleep -Seconds 30
-}
-```
-
----
-
-## Step 4: Manual Tasks (While AI Works)
-
-### 4.1 Get Unsplash API Key
-1. Go to: https://unsplash.com/developers
-2. Create an app
-3. Copy your Access Key
-4. Save it for later (you'll enter it in the app settings)
-
-### 4.2 Monitor Progress
-- Check `.ai-orchestration/MASTER-PLAN.md` for timeline
-- Watch Terminal 3 for test results
-- Watch Terminal 4 for module completion
-
----
-
-## Step 5: Integration (After 60 min)
-
-Once AI team completes their modules:
-
-```powershell
-# Run all tests
-go test ./... -v -cover
-
-# Build the application
-wails build
-
-# Executable will be at:
-# build/bin/holiday-bin_go.exe
-```
-
----
-
-## Step 6: First Run (After 80 min)
-
-```powershell
-# Run the app
-.\build\bin\holiday-bin_go.exe
-
-# OR in development mode:
+```bash
 wails dev
 ```
 
-**In the app:**
-1. Click "Settings"
-2. Enter your Unsplash API key
-3. Configure search tags: `winter, holiday, festive, snow`
-4. Click "Save"
+This will:
+- Start the Go backend
+- Start Vite dev server with hot reload
+- Open the application window
+- Enable browser DevTools (F12)
 
-5. Click "Game Setup"
-6. Set number of games: 1
-7. Set number of players: 10
-8. Select winning patterns
-9. Click "Generate PDFs"
+### 3. Test the Application
 
-10. Start playing!
+Once the app opens:
 
----
+1. **Open Game Setup Panel**
+   - Click "Game Setup" button in header
+   - Configure number of games and players
+   - Select winning patterns
+   - Click "Start Game"
+
+2. **Play the Game**
+   - Click "Next Image" to advance
+   - View played images in the top shelf
+   - Click any played image to review it
+   - Adjust icon size with the slider
+
+3. **Control the Game**
+   - Click "Pause" to pause
+   - Click "Resume" to continue
+   - Game state is preserved
+
+4. **Configure Settings**
+   - Click "Settings" button in header
+   - Enter Unsplash API key (optional)
+   - Update search tags
+   - Click "Save Settings"
+
+5. **Generate PDFs**
+   - Open Game Setup panel
+   - Configure games and players
+   - Click "Generate PDFs"
+   - Watch progress bar
+
+## Build for Production
+
+```bash
+# Build Windows executable
+wails build
+
+# Find the executable
+# Output: build/bin/holiday-bingo.exe
+```
 
 ## Troubleshooting
 
-### If Claude Code is slow:
-```powershell
-# Manually implement modules using the task files as guides
-# See: .ai-orchestration/claude-tasks.md
+### Frontend not loading
+
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+wails dev
 ```
 
-### If Wails build fails:
-```powershell
-# Check Wails installation
-wails doctor
+### Go dependencies issues
 
-# Reinstall if needed
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+```bash
+go mod tidy
+go mod download
 ```
 
-### If tests fail:
-```powershell
-# Run specific module tests
-go test ./pkg/cardgen -v
-go test ./pkg/gameengine -v
+### Wails bindings out of sync
 
-# Check coverage
-go test ./pkg/... -coverprofile=coverage.out
-go tool cover -html=coverage.out
+```bash
+wails generate module
 ```
 
----
+## Development Tips
 
-## Timeline Checkpoints
+### Hot Reload
 
-- **T+15 min:** Unsplash module should be complete
-- **T+35 min:** Gallery module should be complete
-- **T+45 min:** React components should be rendering
-- **T+60 min:** PDF generation should be working
-- **T+75 min:** Full integration complete
-- **T+85 min:** Windows build ready
-- **T+90 min:** GAME PLAYABLE!
+Changes to React components auto-reload. Changes to Go code require restarting `wails dev`.
 
----
+### Browser DevTools
 
-## Success Criteria
+Press F12 in the app window to open DevTools for debugging React components.
 
-✅ All modules implemented
-✅ All tests passing (>90% coverage)
-✅ Wails app compiles
-✅ Windows .exe runs
-✅ Can generate PDFs
-✅ Can play game end-to-end
+### Console Logs
 
----
+Backend logs appear in the terminal. Frontend logs appear in DevTools console.
 
-## Emergency Contacts
+## Project Structure
 
-- **GitHub Issues:** https://github.com/ginjaninja78/holiday-bin_go/issues
-- **AI Orchestration:** See `.ai-orchestration/MASTER-PLAN.md`
-- **Module Docs:** See `pkg/*/README.md`
+```
+holiday-bingo/
+├── app.go              # Go backend with game logic
+├── main.go             # Wails app entry point
+└── frontend/
+    ├── src/
+    │   ├── components/  # React components
+    │   ├── App.tsx      # Main app
+    │   └── style.css    # Tailwind styles
+    └── dist/            # Built assets (auto-generated)
+```
 
----
+## Next Steps
 
-**GOOD LUCK! 🚀**
+1. **Integrate Backend Modules** - Connect to pkg/gallery, pkg/unsplash, pkg/pdfgen
+2. **Add Real Images** - Replace mock URLs with actual image sources
+3. **Implement Settings Persistence** - Save/load settings from disk
+4. **Add More Features** - See TODO.md for full roadmap
 
-**Timer started:** NOW
-**Deadline:** +90 minutes
+## Need Help?
+
+- 📖 Wails Documentation: https://wails.io/docs/
+- 📖 React Documentation: https://react.dev/
+- 📖 Tailwind CSS: https://tailwindcss.com/
+- 📖 shadcn/ui: https://ui.shadcn.com/
+
+## Success Checklist
+
+- [ ] `wails dev` starts without errors
+- [ ] Application window opens
+- [ ] Game Setup panel opens and closes
+- [ ] Settings panel opens and closes
+- [ ] Can start a game
+- [ ] Can click Next Image
+- [ ] Can pause and resume
+- [ ] Played images appear in shelf
+- [ ] Can click played images to review
+- [ ] Icon size slider works
+
+If all items are checked, your setup is working correctly! 🎉
