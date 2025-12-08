@@ -341,6 +341,8 @@ func (a *App) GeneratePDFs(games int, players int) error {
 		return fmt.Errorf("games and players must be positive integers (got games=%d, players=%d)", games, players)
 	}
 
+	total := games * players
+	
 	// Fetch real images from Unsplash
 	fmt.Printf("🔍 Generating %d cards, fetching images from Unsplash...\n", total)
 	imageURLs, err := a.FetchWinterImages(30)
@@ -351,8 +353,6 @@ func (a *App) GeneratePDFs(games int, players int) error {
 	if len(imageURLs) < 24 {
 		return fmt.Errorf("need at least 24 images for bingo cards, found %d", len(imageURLs))
 	}
-	
-	total := games * players
 	
 	progress := func(done, total int) {
 		runtime.EventsEmit(a.ctx, "pdf:progress", map[string]interface{}{
