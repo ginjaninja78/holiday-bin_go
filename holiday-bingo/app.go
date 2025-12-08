@@ -52,8 +52,15 @@ type App struct {
 // Returns:
 //   - *App: Pointer to newly created App instance with empty slices and false flags
 func NewApp() *App {
+	// Ensure data directory exists
+	dataDir := "data"
+	if err := os.MkdirAll(dataDir, 0755); err != nil {
+		fmt.Printf("Warning: Failed to create data directory: %v\n", err)
+	}
+	
 	// Initialize gallery
-	gal, err := gallery.NewGallery("data/gallery.db")
+	dbPath := filepath.Join(dataDir, "gallery.db")
+	gal, err := gallery.NewGallery(dbPath)
 	if err != nil {
 		fmt.Printf("Warning: Gallery init failed: %v\n", err)
 	}

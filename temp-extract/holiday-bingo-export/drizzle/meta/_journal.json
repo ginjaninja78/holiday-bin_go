@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1764645793812,
+      "tag": "0000_fresh_greymalkin",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1764646253813,
+      "tag": "0001_brown_shard",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1765220286843,
+      "tag": "0002_brown_polaris",
+      "breakpoints": true
+    }
+  ]
+}
