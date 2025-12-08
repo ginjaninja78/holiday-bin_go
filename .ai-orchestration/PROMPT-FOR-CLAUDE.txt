@@ -1,0 +1,29 @@
+Copy and paste this into Claude Code Desktop:
+
+---
+
+I need you to build 3 backend modules for a Holiday Bingo application in 60 minutes. 
+
+**START HERE:** Read `.ai-orchestration/CLAUDE-START-HERE.md` for complete instructions.
+
+**Your tasks:**
+1. Build Unsplash API client (pkg/unsplash/) - 15 min
+2. Build Gallery management (pkg/gallery/) - 20 min  
+3. Build PDF generation (pkg/pdfgen/) - 25 min
+
+**Requirements:**
+- All modules must have >90% test coverage
+- Tests must pass before moving to next module
+- Follow the detailed specs in `.ai-orchestration/claude-tasks.md`
+
+**Timeline:**
+- T+0: Start Unsplash
+- T+15: Start Gallery
+- T+35: Start PDF
+- T+60: Push to GitHub
+
+**BEGIN NOW!** The 60-minute timer starts when you acknowledge this message.
+
+---
+
+After pasting this, Claude will read the instruction files and start working automatically.
