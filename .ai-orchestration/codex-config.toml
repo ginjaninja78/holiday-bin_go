@@ -1,0 +1,36 @@
+# Codex CLI Configuration for Holiday Bingo Project
+# Location: Place this at ~/.codex/config.toml OR use via -c flag
+
+[mcp_servers.holiday_bingo_orchestrator]
+command = "node"
+args = ["/home/user/holiday-bin_go/.ai-orchestration/mcp-server/index.js"]
+env = {}
+
+# Project-specific settings
+[project]
+root = "/home/user/holiday-bin_go"
+language = "go"
+
+# Model configuration
+model = "claude-sonnet-4.5"  # Best for complex Go development
+
+# Sandbox settings for safe execution
+sandbox_permissions = ["workspace-write"]
+
+# Ask for approval policy
+approval_policy = "on-request"  # Model decides when to ask
+
+# Shell environment
+[shell_environment_policy]
+inherit = ["PATH", "GOPATH", "GOROOT", "HOME"]
+
+# Features
+[features]
+# Enable MCP support
+mcp = true
+
+# Enable test-driven development
+test_first = true
+
+# Enable parallel tool execution
+parallel_tools = true

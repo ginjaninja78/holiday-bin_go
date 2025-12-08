@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "holiday-bingo-orchestrator": {
+      "command": "node",
+      "args": ["/home/user/holiday-bin_go/.ai-orchestration/mcp-server/index.js"],
+      "env": {}
+    }
+  }
+}

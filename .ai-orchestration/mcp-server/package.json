@@ -1,0 +1,16 @@
+{
+  "name": "holiday-bingo-orchestration-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for Holiday Bingo multi-agent orchestration",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": ["mcp", "orchestration", "ai", "agents"],
+  "author": "ginjaninja78",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.5.0"
+  }
+}
