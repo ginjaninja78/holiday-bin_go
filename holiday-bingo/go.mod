@@ -33,3 +33,7 @@ require (
 	golang.org/x/sys v0.30.0 // indirect
 	golang.org/x/text v0.22.0 // indirect
 )
+replace github.com/ginjaninja78/holiday-bin_go/pkg/gallery => ../pkg/gallery
+replace github.com/ginjaninja78/holiday-bin_go/pkg/pdfgen => ../pkg/pdfgen
+replace github.com/ginjaninja78/holiday-bin_go/pkg/security => ../pkg/security
+replace github.com/ginjaninja78/holiday-bin_go/pkg/unsplash => ../pkg/unsplash
