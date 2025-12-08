@@ -180,15 +180,21 @@ While you work on backend:
 
 ## IF YOU GET STUCK
 
-1. **Read the existing code:**
+1. **Write to BLOCKERS.md:**
+   - Follow the format in BLOCKERS.md
+   - GitHub Copilot will auto-respond
+   - Continue with other tasks while waiting
+
+2. **Read the existing code:**
    - `pkg/cardgen/cardgen.go` - Example of good Go code
    - `pkg/gameengine/gameengine.go` - Example of state management
 
-2. **Check the TODO:**
+3. **Check the TODO:**
    - `TODO.md` has additional context
 
-3. **Ask the user:**
-   - Report blockers immediately
+4. **Push your code:**
+   - Even partial code triggers GitHub Actions
+   - Auto-tests will run and report issues
 
 ---
 
