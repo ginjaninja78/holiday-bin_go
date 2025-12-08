@@ -334,9 +334,9 @@ func (a *App) GeneratePDFs(games int, players int) error {
 		})
 	}
 	
-	_, err = a.pdfgen.GenerateBatch(imageURLs, games, players, progress)
-	if err != nil {
-		return fmt.Errorf("PDF generation failed: %w", err)
+	_, genErr := a.pdfgen.GenerateBatch(imageURLs, games, players, progress)
+	if genErr != nil {
+		return fmt.Errorf("PDF generation failed: %w", genErr)
 	}
 	
 	runtime.EventsEmit(a.ctx, "pdf:complete", map[string]interface{}{
