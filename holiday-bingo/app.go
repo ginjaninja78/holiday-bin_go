@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/ginjaninja78/holiday-bin_go/pkg/gallery"
 	"github.com/ginjaninja78/holiday-bin_go/pkg/pdfgen"
@@ -55,7 +54,7 @@ func NewApp() *App {
 	}
 	
 	// Initialize Unsplash client (key will be loaded from settings)
-	unsplashClient := unsplash.NewClient("", unsplash.DefaultDemoRateLimit)
+	unsplashClient := unsplash.NewClient("")
 	
 	// Initialize PDF generator
 	pdfGenerator := pdfgen.NewGenerator(4)
@@ -317,7 +316,7 @@ func (a *App) GeneratePDFs(games int, players int) error {
 		return fmt.Errorf("gallery not initialized")
 	}
 	
-	galleryImages, err := a.gallery.List(200)
+	galleryImages, err := a.gallery.GetAll()
 	if err != nil {
 		return fmt.Errorf("failed to load gallery images: %w", err)
 	}
@@ -340,7 +339,8 @@ func (a *App) GeneratePDFs(games int, players int) error {
 		})
 	}
 	
-	if err := a.pdfgen.GenerateBatch(imageURLs, total, progress); err != nil {
+	_, err = a.pdfgen.GenerateBatch(imageURLs, games, players, progress)
+	if err != nil {
 		return fmt.Errorf("PDF generation failed: %w", err)
 	}
 	
@@ -437,7 +437,7 @@ func (a *App) LoadSettings() (map[string]string, error) {
 			return nil, fmt.Errorf("failed to decrypt API key: %w", err)
 		}
 		settings["unsplashKey"] = decryptedKey
-		a.unsplash = unsplash.NewClient(decryptedKey, unsplash.DefaultDemoRateLimit)
+		a.unsplash = unsplash.NewClient(decryptedKey)
 	}
 	
 	return settings, nil
