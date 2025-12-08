@@ -1,29 +1,78 @@
-Copy and paste this into Claude Code Desktop:
+Copy and paste this ENTIRE message into Claude Code Desktop:
 
 ---
 
-I need you to build 3 backend modules for a Holiday Bingo application in 60 minutes. 
+I need you to build 3 backend modules for a Holiday Bingo application in 60 minutes.
 
-**START HERE:** Read `.ai-orchestration/CLAUDE-START-HERE.md` for complete instructions.
+**STEP 1: Clone the repository**
 
-**Your tasks:**
-1. Build Unsplash API client (pkg/unsplash/) - 15 min
-2. Build Gallery management (pkg/gallery/) - 20 min  
-3. Build PDF generation (pkg/pdfgen/) - 25 min
+First, help me clone the repository. Ask me where I want to clone it (suggest: C:\Users\ginja\Documents), then run:
 
-**Requirements:**
-- All modules must have >90% test coverage
-- Tests must pass before moving to next module
-- Follow the detailed specs in `.ai-orchestration/claude-tasks.md`
+```bash
+cd [chosen_directory]
+git clone https://github.com/ginjaninja78/holiday-bin_go.git
+cd holiday-bin_go
+```
+
+**STEP 2: Read your instructions**
+
+Once cloned, read these files in order:
+1. `.ai-orchestration/CLAUDE-START-HERE.md` - Your complete instructions
+2. `.ai-orchestration/claude-tasks.md` - Detailed technical specifications
+
+**STEP 3: Install dependencies**
+
+```bash
+go get github.com/mattn/go-sqlite3
+go get github.com/jung-kurt/gofpdf
+go get github.com/nfnt/resize
+go mod tidy
+```
+
+**STEP 4: Build the modules**
+
+Build these 3 modules in order (DO NOT skip ahead):
+
+1. **Unsplash API Client** (pkg/unsplash/) - 15 minutes
+   - Must have >90% test coverage
+   - Tests must pass before proceeding
+
+2. **Gallery Management** (pkg/gallery/) - 20 minutes
+   - Must have >90% test coverage
+   - Tests must pass before proceeding
+
+3. **PDF Generation** (pkg/pdfgen/) - 25 minutes
+   - Must have >90% test coverage
+   - File size must be <100KB per page
+
+**STEP 5: Push your work**
+
+```bash
+git add pkg/unsplash pkg/gallery pkg/pdfgen
+git commit -m "Add Unsplash, Gallery, and PDF modules with >90% coverage"
+git push origin main
+```
 
 **Timeline:**
-- T+0: Start Unsplash
-- T+15: Start Gallery
-- T+35: Start PDF
-- T+60: Push to GitHub
+- T+0: Clone repo, install deps
+- T+5: Start Unsplash module
+- T+20: Start Gallery module
+- T+40: Start PDF module
+- T+65: Push to GitHub
 
-**BEGIN NOW!** The 60-minute timer starts when you acknowledge this message.
+**Requirements:**
+- All code must compile without errors
+- All tests must pass
+- Coverage must be >90% for each module
+- Follow FAANG-level code quality standards
+
+**BEGIN NOW!** The 60-minute timer starts when you acknowledge this message and clone the repository.
 
 ---
 
-After pasting this, Claude will read the instruction files and start working automatically.
+After pasting this, Claude will:
+1. Ask you where to clone the repo
+2. Clone it for you
+3. Read all instruction files
+4. Start building modules automatically
+5. Report progress every 15 minutes
